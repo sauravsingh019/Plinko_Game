@@ -1,4 +1,5 @@
 # Plinko Lab – Provably Fair Replay Engine
+Live URL: https://plinko-game-e5wz.onrender.com
 
 A full-stack implementation of the Daphnis Labs take-home assignment featuring a deterministic Plinko engine, commit-reveal fairness, deterministic replay verification, round history logging, responsive canvas animations, audio feedback, and automated testing.
 
