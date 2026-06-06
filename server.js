@@ -158,6 +158,7 @@ const server = http.createServer(async (req, res) => {
   try {
     const url = getUrl(req);
     const { pathname } = url;
+    console.log(`[HTTP] ${req.method} ${req.url} (Host: ${req.headers.host}) -> resolved pathname: ${pathname}`);
 
     if (req.method === 'GET' && pathname === '/api/health') {
       sendJson(res, 200, { ok: true, rows: ROWS });
