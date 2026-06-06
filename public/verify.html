@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plinko Verifier</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <div class="logo-area">
+          <span class="logo-icon">🔮</span>
+          <div class="logo-text">
+            <h1 class="logo-title">PLINKO VERIFIER</h1>
+            <span class="logo-tagline">Audit deterministic execution path</span>
+          </div>
+        </div>
+      </header>
+
+      <main class="verify-grid">
+        <section class="panel">
+          <div class="panel-inner">
+            <form class="form-grid" id="verifyForm">
+              <div class="control">
+                <label for="roundId">Round ID</label>
+                <input id="roundId" type="text" placeholder="Optional, to compare with stored data" />
+              </div>
+              <div class="control">
+                <label for="serverSeed">Server seed</label>
+                <input id="serverSeed" type="text" spellcheck="false" />
+              </div>
+              <div class="control">
+                <label for="clientSeed">Client seed</label>
+                <input id="clientSeed" type="text" spellcheck="false" />
+              </div>
+              <div class="control">
+                <label for="nonce">Nonce</label>
+                <input id="nonce" type="text" spellcheck="false" />
+              </div>
+              <div class="control">
+                <label for="dropColumn">Drop column</label>
+                <input id="dropColumn" type="number" min="0" max="12" step="1" />
+              </div>
+              <div class="actions">
+                <button class="btn" type="submit">Verify</button>
+                <a class="btn secondary" href="/">Back to game</a>
+              </div>
+            </form>
+
+            <div class="status-grid" style="margin-top: 16px;">
+              <div class="chip">
+                <small>Match</small>
+                <strong id="matchChip">waiting</strong>
+              </div>
+              <div class="chip">
+                <small>Bin index</small>
+                <strong id="binChip">—</strong>
+              </div>
+              <div class="chip">
+                <small>Commit hash</small>
+                <strong id="commitChip">—</strong>
+              </div>
+              <div class="chip">
+                <small>Combined seed</small>
+                <strong id="combinedChip">—</strong>
+              </div>
+            </div>
+
+            <div class="replay-shell board-shell" id="replayShell">
+              <canvas id="replayCanvas" aria-label="Verification replay canvas"></canvas>
+            </div>
+          </div>
+        </section>
+
+        <aside class="stack">
+          <section class="panel">
+            <div class="panel-inner">
+              <h2 class="section-title">Result details</h2>
+              <div class="list" id="details"></div>
+            </div>
+          </section>
+
+          <section class="panel">
+            <div class="panel-inner">
+              <h2 class="section-title">Replay trail</h2>
+              <div class="list" id="trail"></div>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <script type="module" src="/verify.js"></script>
+  </body>
+</html>

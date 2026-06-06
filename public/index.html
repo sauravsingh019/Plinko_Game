@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Plinko Lab</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <div class="logo-area">
+          <span class="logo-icon">🔮</span>
+          <div class="logo-text">
+            <h1 class="logo-title">PLINKO LAB</h1>
+            <span class="logo-tagline">Provably Fair Replay Engine</span>
+          </div>
+        </div>
+        <div class="header-stats">
+          <div class="h-stat">
+            <span class="h-label">Wallet Balance</span>
+            <strong class="h-val" id="walletBalance">$100.00</strong>
+          </div>
+          <button class="btn secondary reset-sm" id="resetWalletBtn" style="padding: 6px 12px; font-size: 0.75rem; border-radius: 8px; box-shadow: none; margin-left: 10px;">Reset</button>
+          <button class="btn ghost reset-sm" id="openVerifierBtn" style="padding: 6px 12px; font-size: 0.75rem; border-radius: 8px; box-shadow: none; margin-left: 6px;">Verifier</button>
+          <span id="commitChip" hidden></span>
+        </div>
+      </header>
+
+      <main class="layout">
+        <section class="panel">
+          <div class="panel-inner">
+            <div class="toolbar">
+              <div class="control wide">
+                <label for="seedInput">Client seed</label>
+                <input id="seedInput" type="text" autocomplete="off" spellcheck="false" />
+              </div>
+              <div class="control">
+                <label for="dropRange">Drop column</label>
+                <input id="dropRange" type="range" min="0" max="12" step="1" />
+                <div class="muted">Current: <span id="dropValue">6</span></div>
+              </div>
+              <div class="control">
+                <label for="betInput">Bet amount (cents)</label>
+                <div style="display: flex; gap: 6px;">
+                  <input id="betInput" type="number" min="0" step="1" style="flex: 1; min-width: 0;" />
+                  <button class="btn secondary" id="betHalfBtn" style="padding: 10px 8px; font-size: 0.72rem; border-radius: 8px; box-shadow: none;">½</button>
+                  <button class="btn secondary" id="betDoubleBtn" style="padding: 10px 8px; font-size: 0.72rem; border-radius: 8px; box-shadow: none;">2x</button>
+                  <button class="btn secondary" id="betMaxBtn" style="padding: 10px 8px; font-size: 0.72rem; border-radius: 8px; box-shadow: none;">Max</button>
+                </div>
+              </div>
+              <div class="control">
+                <label for="riskSelect">Risk level</label>
+                <select id="riskSelect">
+                  <option value="low">Low Risk</option>
+                  <option value="medium" selected>Medium Risk</option>
+                  <option value="high">High Risk</option>
+                </select>
+              </div>
+              <div class="control">
+                <label for="speedSelect">Drop Speed</label>
+                <select id="speedSelect">
+                  <option value="slow">Slow</option>
+                  <option value="normal" selected>Normal</option>
+                  <option value="fast">Fast</option>
+                  <option value="instant">Instant</option>
+                </select>
+              </div>
+              <div class="actions">
+                <button class="btn" id="dropBtn">Drop</button>
+                <button class="btn secondary" id="autoBtn" aria-pressed="false">Auto Drop: Off</button>
+                <button class="btn secondary" id="muteBtn">Sound On</button>
+                <button class="btn ghost" id="tiltBtn" aria-pressed="false">Tilt Mode</button>
+              </div>
+            </div>
+
+            <div class="board-shell" id="boardShell" data-tilt="off">
+              <canvas id="boardCanvas" aria-label="Plinko board"></canvas>
+            </div>
+
+            <div class="status-grid">
+              <div class="chip">
+                <small>Round ID</small>
+                <strong id="roundChip">no round yet</strong>
+              </div>
+              <div class="chip">
+                <small>Landing bin</small>
+                <strong id="binChip">—</strong>
+              </div>
+              <div class="chip">
+                <small>Payout multiplier</small>
+                <strong id="payoutChip">—</strong>
+              </div>
+              <div class="chip">
+                <small>Status</small>
+                <strong id="statusText">Idle.</strong>
+              </div>
+              <div class="chip wide">
+                <small>Verifier permalink</small>
+                <strong id="permalinks">drop a round to generate a verifier link</strong>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <aside class="stack">
+          <section class="panel tabbed-panel">
+            <div class="tab-header">
+              <button class="tab-btn active" data-tab="console-tab">Console</button>
+              <button class="tab-btn" data-tab="fairness-tab">Fairness</button>
+              <button class="tab-btn" data-tab="history-tab">History</button>
+            </div>
+            
+            <div class="tab-content" id="console-tab">
+              <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; font-size: 0.82rem; margin-bottom: 16px; border-bottom: 1px solid var(--panel-border); padding-bottom: 14px;">
+                <div>
+                  <span class="muted" style="display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom: 2px;">Total Bets</span>
+                  <strong id="statBets" style="font-family: var(--mono); font-size: 0.95rem;">0</strong>
+                </div>
+                <div>
+                  <span class="muted" style="display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom: 2px;">Win Streak</span>
+                  <strong id="statStreak" style="font-family: var(--mono); font-size: 0.95rem;">0</strong>
+                </div>
+                <div>
+                  <span class="muted" style="display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom: 2px;">Profit / Loss</span>
+                  <strong id="statProfit" style="font-family: var(--mono); font-size: 0.95rem; color: var(--text);">$0.00</strong>
+                </div>
+                <div>
+                  <span class="muted" style="display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom: 2px;">Total Won</span>
+                  <strong id="statWon" style="font-family: var(--mono); font-size: 0.95rem;">$0.00</strong>
+                </div>
+              </div>
+              <h3 class="section-title" style="font-size: 0.95rem; margin-bottom: 8px;">Dynamic Paytable</h3>
+              <div class="table" id="paytable"></div>
+            </div>
+
+            <div class="tab-content hidden" id="fairness-tab">
+              <div style="display: flex; flex-direction: column; gap: 12px; font-size: 0.82rem;">
+                <div>
+                  <span class="muted" style="display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom: 4px;">Active Commit (SHA256)</span>
+                  <code id="nextCommitDisplay" style="display:block; word-break:break-all; background:rgba(255,255,255,0.05); padding:6px 8px; border-radius:8px; font-size:0.74rem; border:1px solid rgba(255,255,255,0.08); font-family: var(--mono);">waiting...</code>
+                </div>
+                <div style="display: flex; justify-content: space-between; gap: 8px;">
+                  <div style="flex:1;">
+                    <span class="muted" style="display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom: 4px;">Active Nonce</span>
+                    <code id="nextNonceDisplay" style="display:block; background:rgba(255,255,255,0.05); padding:6px 8px; border-radius:8px; border:1px solid rgba(255,255,255,0.08); font-family: var(--mono);">0</code>
+                  </div>
+                  <div style="display:flex; align-items:flex-end;">
+                    <button class="btn secondary" id="rotateSeedBtn" style="padding: 6px 10px; font-size: 0.72rem; border-radius: 8px; box-shadow: none;">Rotate Seeds</button>
+                  </div>
+                </div>
+                <div>
+                  <span class="muted" style="display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom: 4px;">Last Revealed Seed</span>
+                  <code id="revealChip" style="display:block; word-break:break-all; background:rgba(255,255,255,0.05); padding:6px 8px; border-radius:8px; font-size:0.74rem; border:1px solid rgba(255,255,255,0.08); font-family: var(--mono);">stays hidden until landing</code>
+                </div>
+                <div id="revealAlertBox" style="display:none; background:rgba(116, 224, 215, 0.08); border:1px solid rgba(116, 224, 215, 0.22); color:var(--accent-2); padding:10px 12px; border-radius:10px; margin-top:4px;">
+                  <span style="font-weight:700; display:block; font-size:0.7rem; text-transform:uppercase; margin-bottom:4px;">Previous Server Seed Revealed</span>
+                  <code id="prevRevealedSeed" style="display:block; word-break:break-all; font-size:0.72rem; user-select:all; font-family: var(--mono);">—</code>
+                </div>
+                <div style="border-top: 1px solid var(--panel-border); padding-top: 12px; margin-top: 4px;">
+                  <h3 class="section-title" style="font-size: 0.85rem; margin-bottom: 6px;">Hotkeys & Controls</h3>
+                  <p class="footer-note" style="margin: 0; font-size: 0.76rem;">
+                    Left/Right arrows change drop columns. Space drops the ball. Toggle Tilt mode with T.
+                    Toggle Debug overlay with G. Type "open sesame" for secret Torch vignette.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="tab-content hidden" id="history-tab">
+              <div style="display: flex; flex-direction: column; gap: 12px;">
+                <div style="display: flex; justify-content: space-between; align-items: center;">
+                  <h3 class="section-title" style="margin: 0; font-size: 0.95rem;">Recent Rounds</h3>
+                  <button class="btn secondary" id="csvBtn" style="padding: 6px 10px; font-size: 0.72rem; border-radius: 8px; box-shadow: none;">Export CSV</button>
+                </div>
+                <div class="list" id="recentRounds"></div>
+                <div style="border-top: 1px solid var(--panel-border); padding-top: 12px; margin-top: 4px;">
+                  <h3 class="section-title" style="font-size: 0.95rem; margin-bottom: 8px;">Live Session Log</h3>
+                  <div class="list" id="sessionLog" style="max-height: 180px; overflow-y: auto; font-family: var(--mono); font-size: 0.78rem; line-height: 1.4; padding-right: 4px;">
+                    <p class="muted placeholder-msg">Waiting for game events...</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </main>
+    </div>
+
+    <!-- Verifier Popup Modal -->
+    <div id="verifierModal" class="modal-overlay hidden">
+      <div class="modal-card">
+        <header class="modal-header">
+          <h2 class="modal-title">🔮 PROVABLY FAIR VERIFIER</h2>
+          <button class="modal-close-btn" id="closeVerifierBtn">&times;</button>
+        </header>
+        <div class="modal-body">
+          <div class="verify-layout">
+            <div class="verify-form-area">
+              <form id="verifyForm" class="form-grid">
+                <div class="control">
+                  <label for="vRoundId">Round ID</label>
+                  <input id="vRoundId" type="text" placeholder="Optional round lookup" />
+                </div>
+                <div class="control">
+                  <label for="vServerSeed">Server seed</label>
+                  <input id="vServerSeed" type="text" spellcheck="false" placeholder="Enter server seed" />
+                </div>
+                <div class="control">
+                  <label for="vClientSeed">Client seed</label>
+                  <input id="vClientSeed" type="text" spellcheck="false" placeholder="Enter client seed" />
+                </div>
+                <div style="display: flex; gap: 8px;">
+                  <div class="control" style="flex:1;">
+                    <label for="vNonce">Nonce</label>
+                    <input id="vNonce" type="text" spellcheck="false" placeholder="Nonce" />
+                  </div>
+                  <div class="control" style="flex:1;">
+                    <label for="vDropColumn">Drop column</label>
+                    <input id="vDropColumn" type="number" min="0" max="12" step="1" placeholder="0-12" />
+                  </div>
+                </div>
+                <div style="margin-top: 6px;">
+                  <button class="btn" type="submit" style="width:100%;">Run Audit Verification</button>
+                </div>
+              </form>
+              <div class="status-grid v-status-grid">
+                <div class="chip">
+                  <small>Match</small>
+                  <strong id="vMatchChip">waiting</strong>
+                </div>
+                <div class="chip">
+                  <small>Bin index</small>
+                  <strong id="vBinChip">—</strong>
+                </div>
+              </div>
+            </div>
+            <div class="verify-preview-area">
+              <div class="board-shell modal-board-shell">
+                <canvas id="vCanvas" aria-label="Verification replay canvas"></canvas>
+              </div>
+              <div id="vDetailsList" style="margin-top:10px; font-size:0.76rem; max-height:160px; overflow-y:auto; border-top:1px solid rgba(255,255,255,0.06); padding-top:8px;"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="hiddenSeed" hidden></div>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>
